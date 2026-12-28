@@ -51,3 +51,6 @@ company-internal/
 .idea/
 *.iml
 .DS_Store
+
+# WeChat DevTools local settings
+project.private.config.json

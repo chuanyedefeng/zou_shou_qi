@@ -1,0 +1,9 @@
+{
+  "pages": ["pages/table/table"],
+  "window": {
+    "navigationBarTitleText": "走兽棋",
+    "navigationBarBackgroundColor": "#143e36",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#143e36"
+  }
+}
