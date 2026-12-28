@@ -1,0 +1,21 @@
+{
+  "appid": "touristappid",
+  "projectname": "森林走兽棋",
+  "compileType": "miniprogram",
+  "setting": {
+    "es6": true,
+    "minifyWXML": true
+  },
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "file",
+        "value": "game.js"
+      },
+      {
+        "type": "file",
+        "value": "game.json"
+      }
+    ]
+  }
+}

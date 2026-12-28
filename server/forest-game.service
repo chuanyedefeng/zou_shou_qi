@@ -1,0 +1,23 @@
+[Unit]
+Description=Forest two-player card game
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/forest-game
+ExecStart=/opt/forest-game/node server/index.js
+Environment=HOST=127.0.0.1 PORT=8787
+Restart=on-failure
+RestartSec=3
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+MemoryMax=192M
+TasksMax=48
+
+[Install]
+WantedBy=multi-user.target

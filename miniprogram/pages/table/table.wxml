@@ -1,14 +1,14 @@
 <image class="forest" src="/art/forest.jpg" mode="aspectFill"/>
-<view class="page {{motion ? 'motion' : ''}}">
+<view class="page">
   <view class="row">
     <view class="link" bindtap="leave" wx:if="{{phase !== 'home'}}">‹ 退出</view>
     <text wx:else>森 林 牌 局</text>
-    <text wx:if="{{phase !== 'home'}}">第 {{round}} 轮 · 牌堆 {{left}}</text>
+    <text wx:if="{{phase !== 'home'}}">森林走兽棋 · 第 {{round}} 轮 · 牌堆 {{left}}</text>
     <view class="link" bindtap="rules">玩法</view>
   </view>
   <block wx:if="{{phase === 'home'}}">
     <view class="center">
-      <view class="title">走兽棋</view>
+      <view class="title">森林走兽棋</view>
       <view class="subtitle">双人暗出 · 鼠也能赢象</view>
       <view class="fan">
         <view class="card big"><image src="/art/8.png"/>象</view>
@@ -16,7 +16,6 @@
         <view class="card big"><image src="/art/1.png"/>鼠</view>
       </view>
     </view>
-    <label class="line setting">对局与庆祝动画<switch checked="{{motion}}" color="#cf8a36" bindchange="toggleMotion"/></label>
     <button data-mode="bot" bindtap="start">人机对战</button>
     <button class="outline" data-mode="local" bindtap="start">同机双人</button>
   </block>
@@ -49,7 +48,7 @@
   </block>
   <block wx:else>
     <view class="center">
-      <view class="heading verdict">{{headline}}</view>
+      <view wx:if="{{!resultText}}" class="heading verdict">{{headline}}</view>
       <view class="line duel">
         <block wx:for="{{cards}}" wx:key="id">
           <view wx:if="{{index === 1}}" class="vs">VS</view>
@@ -60,34 +59,33 @@
               <view class="card big front" style="background:{{item.color}}">
                 <image src="/art/{{item.rank}}.png"/>{{item.name}}
               </view>
-              <view class="verdict badge {{item.tone}}">{{item.verdict}}</view>
             </view>
             <view class="verdict">剩 {{item.count}} 张</view>
           </view>
         </block>
       </view>
-      <view class="line drawBox">
-        <view wx:if="{{hasDraw}}" class="line trail">
-          <view class="back pile">✦</view>
-          <view class="flight {{drawn ? 'inspect' : ''}}">
-            <view class="back mini">✦</view>
-            <view wx:if="{{drawn}}" class="card mini peek" style="background:{{drawn.color}}">
-              <image src="/art/{{drawn.rank}}.png"/>{{drawn.name}}
+      <view wx:if="{{hasDraw && !resultText}}" class="line drawBox">
+        <block wx:if="{{hasDraw}}">
+          <view wx:for="{{drawLabels}}" wx:key="*this" class="drawSide">
+            <view wx:if="{{index === drawSide}}" class="flight {{index === 0 ? 'leftward' : ''}} {{drawn ? 'inspect' : ''}}">
+              <view class="back mini">✦</view>
+              <view wx:if="{{drawn}}" class="card mini peek" style="background:{{drawn.color}}">
+                <image src="/art/{{drawn.rank}}.png"/>{{drawn.name}}
+              </view>
             </view>
+            <view class="{{index === drawSide ? 'newText' : ''}}">{{item}}</view>
           </view>
-        </view>
-        <view>{{message}}</view>
+        </block>
       </view>
       <view wx:if="{{resultText}}" class="final {{celebrate ? 'champion' : ''}}">
         <view wx:if="{{celebrate}}" class="laurel">✦　{{resultText}}　✦</view>
-        <view wx:else class="outcome">本局 · {{resultText}}</view>
-        <view>{{reason}}</view>
+        <view wx:else class="outcome">{{resultText}}</view>
         <view wx:if="{{encouragement}}" class="line cheer">
           <image src="/art/1.png"/>{{encouragement}}
         </view>
       </view>
     </view>
-    <view wx:if="{{celebrate && motion}}" class="shower" aria-hidden="true">
+    <view wx:if="{{celebrate}}" class="shower" aria-hidden="true">
       <view wx:for="{{pieces}}" wx:key="id" class="confetti"
         style="left:{{item.x}}%;background:{{item.color}};animation-delay:{{item.delay}}ms;animation-duration:{{item.duration}}ms;"/>
     </view>

@@ -1,6 +1,6 @@
 const test = require('node:test')
 const assert = require('node:assert/strict')
-const { compare, deal, play } = require('../miniprogram/game')
+const { compare, deal, play } = require('../miniprogram/rules')
 const round = (a,b,deck=[]) => play({hands:[a,b], deck, result:null, round:0},0,0)
 
 test('全部 64 种动物对决', () => {
@@ -47,6 +47,8 @@ test('人机与同机模式各跑 100 局，交接隐藏手牌，最多 8 轮，
       for (;;) {
         for (let p=0;p<(mode==='bot'?1:2);p++) {
           if (mode==='local') {
+            if (page.data.phase==='review') break
+            assert.ok(new Set(page.match.hands[page.player]).size>1)
             assert.equal(page.data.phase,'pass')
             assert.deepEqual(page.data.hand,[])
             page.showHand()
@@ -77,7 +79,7 @@ test('亮牌归属、补牌可见性与新牌位置', () => {
   delete global.Page
   function review(mode, first, second) {
     page.start({currentTarget:{dataset:{mode}}})
-    page.match = { hands: [[first,4],[second,6]], deck:[2,4], round:0, result:null }
+    page.match = { hands: [[first,mode==='local'?5:4],mode==='local'?[second,6,7]:[second,6]], deck:[2,4], round:0, result:null }
     page.picks = [0,0]
     page.player = mode === 'local' ? 1 : 0
     page.showHand()
@@ -86,16 +88,21 @@ test('亮牌归属、补牌可见性与新牌位置', () => {
     return page.data
   }
   const data = review('bot',8,1)
-  assert.deepEqual(data.cards.map(c=>[c.label,c.name,c.verdict,c.flip]),
-    [['我','象','负',false],['电脑','鼠','胜',true]])
+  assert.deepEqual(data.cards.map(c=>[c.label,c.name,c.tone,c.flip]),
+    [['我','象','lost',false],['电脑','鼠','won',true]])
   assert.equal(data.drawn.name,'狼')
+  assert.equal(data.drawSide,0)
+  assert.deepEqual(data.drawLabels,['我补到了狼','电脑不补牌'])
   page.begin()
   assert.equal(page.data.fresh,1)
   assert.deepEqual(page.data.hand.map(c=>c.rank),[4,4])
   assert.equal(review('bot',1,8).drawn,null)
   assert.equal(page.data.hasDraw,true)
+  assert.equal(page.data.drawSide,1)
+  assert.deepEqual(page.data.drawLabels,['我不补牌','电脑补 1 张'])
+  assert.deepEqual(page.data.cards.map(c=>c.count),[1,2])
   assert.equal(review('bot',2,2).hasDraw,false)
-  assert.equal(page.data.cards[0].verdict,'平')
+  assert.equal(page.data.cards[0].tone,'tie')
   assert.equal(review('local',8,1).drawn,null)
   assert.ok(page.data.cards.every(c=>c.flip))
   page.begin()
@@ -107,42 +114,29 @@ test('亮牌归属、补牌可见性与新牌位置', () => {
   assert.equal(page.data.fresh,-1)
 })
 
-test('动画开关重进后保留，关闭时仍显示胜负和补牌', () => {
-  let page, saved
-  const path = require.resolve('../miniprogram/pages/table/table')
-  delete require.cache[path]
-  global.Page = spec => { page = {...spec, setData(data) { Object.assign(this.data, data) }} }
-  global.wx = { getStorageSync: () => saved, setStorageSync: (_,v) => { saved = v } }
-  try {
-    require(path)
-    page.onLoad()
-    assert.equal(page.data.motion,true)
-    page.toggleMotion({detail:{value:false}})
-    page.data.motion = true
-    page.onLoad()
-    assert.equal(page.data.motion,false)
-    page.start({currentTarget:{dataset:{mode:'bot'}}})
-    page.match = { hands:[[2,1],[3,4]], deck:[2,7], round:0, result:null }
-    page.picks = [0,0]
-    page.select({currentTarget:{dataset:{index:0}}})
-    page.submit()
-    assert.equal(page.data.headline,'电脑赢下本轮')
-    assert.equal(page.data.drawn.name,'狮')
-  } finally {
-    delete global.Page
-    delete global.wx
-  }
+test('不读取旧动画偏好，胜利时始终生成彩带', t => {
+  global.wx = { getStorageSync: () => assert.fail('不应读取旧开关') }
+  t.after(()=>{ delete global.wx })
+  const table = require('../miniprogram/table')()
+  table.setData = patch => Object.assign(table.data,patch)
+  table.onLoad?.()
+  assert.equal(table.toggleMotion, undefined)
+  table.start('bot')
+  table.match = {hands:[[1],[8]],deck:[],round:0,result:null}
+  table.picks = [0,0]
+  table.select(0)
+  table.submit()
+  assert.ok(table.data.pieces.length)
 })
 
-test('只在整局胜利庆祝，败方有鼓励，平局不触发，关闭动画保留文案', () => {
+test('只在整局胜利庆祝，败方有鼓励，平局不触发', () => {
   let page
   const path = require.resolve('../miniprogram/pages/table/table')
   delete require.cache[path]
   global.Page = spec => { page = {...spec, setData(data) { Object.assign(this.data, data) }} }
   require(path)
   delete global.Page
-  function finish(a,b,mode='bot',motion=true) {
-    page.data.motion = motion
+  function finish(a,b,mode='bot') {
     page.start({currentTarget:{dataset:{mode}}})
     page.match = { hands:[a,b], deck:[], round:0, result:null }
     page.picks = [0,0]
@@ -161,8 +155,8 @@ test('只在整局胜利庆祝，败方有鼓励，平局不触发，关闭动�
   assert.equal(page.data.celebrate,false)
   assert.match(finish([8],[1],'local').encouragement,/玩家一/)
   assert.equal(page.data.celebrate,true)
-  assert.equal(finish([1],[8],'bot',false).pieces.length,0)
-  assert.equal(page.data.resultText,'我获胜')
+  assert.ok(finish([1],[8],'bot').pieces.length)
+  assert.equal(page.data.resultText,'胜利')
   page.again()
   assert.equal(page.data.celebrate,false)
 })
@@ -192,5 +186,15 @@ test('胜负平局均能再来一轮，保留原对战模式并清除结算信�
       assert.equal(page.data.pieces.length,0)
       assert.equal(page.match.deck.length,6)
     }
+  }
+})
+
+test('赢家最后一张直接结束，另一方不补牌，牌堆不动',()=>{
+  for (const [a,b,winner] of [[[2,3],[6],1],[[7],[5,3],0],[[1],[8],0]]){
+    const m=round(a,b,[4,5])
+    assert.equal(m.result,winner)
+    assert.equal(m.draw,null)
+    assert.deepEqual(m.deck,[4,5])
+    assert.deepEqual(m.hands,[a.slice(1),b.slice(1)])
   }
 })

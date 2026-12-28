@@ -1,10 +1,22 @@
 {
   "appid": "touristappid",
-  "projectname": "zou_shou_qi",
-  "compileType": "miniprogram",
-  "miniprogramRoot": "miniprogram/",
+  "projectname": "森林走兽棋",
+  "compileType": "game",
   "setting": {
-    "es6": true,
-    "minifyWXML": true
-  }
+    "es6": true
+  },
+  "miniprogramRoot": "miniprogram/",
+  "packOptions": {
+    "ignore": [
+      {
+        "type": "file",
+        "value": "project.config.json"
+      },
+      {
+        "type": "file",
+        "value": "project.private.config.json"
+      }
+    ]
+  },
+  "libVersion": "3.18.1"
 }
