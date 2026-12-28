@@ -22,3 +22,32 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.envrc
+*.local
+*.local.*
+secrets/
+credentials/
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa
+id_ed25519
+
+# Private code, company materials and local notes
+private/
+company-internal/
+.local/
+
+# Editor and OS files
+.idea/
+*.iml
+.DS_Store
